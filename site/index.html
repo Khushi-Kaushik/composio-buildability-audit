@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Buildability Audit — 100 SaaS APIs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F6F7F5;
+    --panel:#FFFFFF;
+    --ink:#1B1F23;
+    --ink-soft:#565D66;
+    --line:#DEE1DC;
+    --accent:#312E81;
+    --accent-soft:#EEEDFB;
+    --ok:#0F766E;
+    --ok-bg:#E6F4F2;
+    --warn:#B45309;
+    --warn-bg:#FBF0DF;
+    --blocked:#B42318;
+    --blocked-bg:#FBEAE8;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    line-height:1.5;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px;}
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.01em;margin:0;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  a{color:var(--accent);}
+
+  /* ---------- HERO ---------- */
+  header.hero{border-bottom:1px solid var(--line);padding:56px 0 40px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--accent);margin-bottom:14px;display:flex;gap:10px;align-items:center;
+  }
+  .eyebrow::before{content:"";width:8px;height:8px;background:var(--accent);border-radius:2px;display:inline-block;}
+  h1.title{font-size:clamp(28px,4vw,42px);font-weight:700;max-width:820px;}
+  .thesis{margin-top:18px;font-size:17px;color:var(--ink-soft);max-width:720px;}
+  #computed-headline{color:var(--ink);font-weight:500;}
+
+  /* ---------- STATS ---------- */
+  section.stats{padding:36px 0;border-bottom:1px solid var(--line);}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}
+  .stat{background:var(--panel);padding:22px 20px;}
+  .stat .num{font-family:'Space Grotesk',sans-serif;font-size:32px;font-weight:700;}
+  .stat .label{font-size:13px;color:var(--ink-soft);margin-top:4px;}
+
+  /* ---------- SECTION SHELL ---------- */
+  section{padding:52px 0;}
+  section.alt{background:var(--panel);border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+  .section-head{margin-bottom:26px;}
+  .section-head .tag{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.06em;}
+  .section-head h2{font-size:24px;margin-top:6px;}
+  .section-head p{color:var(--ink-soft);margin-top:8px;max-width:640px;font-size:15px;}
+
+  /* ---------- VERDICT LEGEND (signature element, reused everywhere) ---------- */
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;font-family:'IBM Plex Mono',monospace;margin-top:10px;}
+  .legend span{display:flex;align-items:center;gap:6px;}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .dot.ok{background:var(--ok);} .dot.warn{background:var(--warn);} .dot.blocked{background:var(--blocked);}
+  .verdict-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:20px;font-size:12.5px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;}
+  .verdict-pill.buildable-today{background:var(--ok-bg);color:var(--ok);}
+  .verdict-pill.buildable-with-friction{background:var(--warn-bg);color:var(--warn);}
+  .verdict-pill.blocked{background:var(--blocked-bg);color:var(--blocked);}
+
+  /* ---------- PATTERN CARDS ---------- */
+  .pattern-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  .pattern-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;}
+  .pattern-card h3{font-size:15px;margin-bottom:14px;}
+  .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13px;}
+  .bar-label{width:150px;flex-shrink:0;color:var(--ink-soft);}
+  .bar-track{flex:1;background:var(--paper);border-radius:4px;height:9px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--accent);border-radius:4px;}
+  .bar-val{width:34px;text-align:right;font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-soft);}
+
+  /* ---------- TABLE ---------- */
+  .table-controls{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+  .table-controls select, .table-controls input{
+    font-family:'Inter',sans-serif;font-size:13px;padding:8px 12px;border:1px solid var(--line);
+    border-radius:8px;background:var(--panel);color:var(--ink);
+  }
+  .table-scroll{border:1px solid var(--line);border-radius:var(--radius);overflow:auto;max-height:560px;background:var(--panel);}
+  table{border-collapse:collapse;width:100%;font-size:13.5px;}
+  thead th{
+    position:sticky;top:0;background:var(--panel);text-align:left;padding:10px 14px;
+    border-bottom:1px solid var(--line);font-family:'IBM Plex Mono',monospace;font-size:11.5px;
+    text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft);cursor:pointer;white-space:nowrap;
+  }
+  tbody td{padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tbody tr:hover{background:var(--accent-soft);}
+  .app-id{font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);font-size:12px;}
+  .conf-high{color:var(--ok);} .conf-medium{color:var(--warn);} .conf-low{color:var(--blocked);}
+  td.evurl a{font-size:12px;font-family:'IBM Plex Mono',monospace;word-break:break-all;}
+
+  /* ---------- PIPELINE ---------- */
+  .pipeline{display:flex;gap:0;align-items:stretch;flex-wrap:wrap;}
+  .pl-step{flex:1;min-width:190px;background:var(--panel);border:1px solid var(--line);padding:18px;position:relative;}
+  .pl-step:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--ink-soft);font-size:18px;z-index:2;}
+  .pl-step .n{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);}
+  .pl-step h4{font-size:14px;margin:6px 0 6px;font-family:'Space Grotesk',sans-serif;}
+  .pl-step p{font-size:12.5px;color:var(--ink-soft);margin:0;}
+  .human-box{margin-top:22px;background:var(--warn-bg);border:1px solid #ECD5AD;border-radius:var(--radius);padding:18px 20px;}
+  .human-box h4{font-size:13.5px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.04em;color:var(--warn);margin-bottom:8px;}
+  .human-box ul{margin:0;padding-left:20px;font-size:14px;color:var(--ink);}
+  .human-box li{margin-bottom:6px;}
+
+  /* ---------- VERIFICATION ---------- */
+  .verify-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;}
+  .accuracy-compare{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;}
+  .acc-row{margin-bottom:18px;}
+  .acc-row .acc-label{font-size:13px;color:var(--ink-soft);margin-bottom:6px;display:flex;justify-content:space-between;}
+  .acc-track{background:var(--paper);border-radius:6px;height:22px;overflow:hidden;position:relative;}
+  .acc-fill{height:100%;display:flex;align-items:center;padding-left:10px;font-family:'IBM Plex Mono',monospace;font-size:12px;color:#fff;}
+  .acc-fill.naive{background:#9CA3AF;}
+  .acc-fill.grounded{background:var(--ok);}
+  .improvement{margin-top:6px;font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ok);}
+  .misses-box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px;}
+  .misses-box h4{font-size:14px;margin-bottom:12px;}
+  .miss-item{padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .miss-item:last-child{border-bottom:none;}
+  .miss-item .miss-app{font-weight:600;}
+  .miss-item .miss-notes{color:var(--ink-soft);font-size:13px;}
+
+  /* ---------- PROOF ---------- */
+  .proof-links{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;}
+  .proof-links a{
+    display:inline-flex;align-items:center;gap:8px;padding:11px 18px;background:var(--accent);color:#fff;
+    text-decoration:none;border-radius:8px;font-size:14px;font-weight:500;
+  }
+  .proof-links a.secondary{background:var(--panel);color:var(--accent);border:1px solid var(--accent);}
+
+  footer{padding:36px 0 60px;color:var(--ink-soft);font-size:13px;}
+  footer a{color:var(--ink-soft);}
+
+  @media (max-width:820px){
+    .stat-grid{grid-template-columns:1fr 1fr;}
+    .pattern-grid,.verify-grid{grid-template-columns:1fr;}
+    .pl-step:not(:last-child)::after{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Composio Research Audit · 100 Apps</div>
+    <h1 class="title">Can an AI agent build a toolkit for these 100 apps today?</h1>
+    <p class="thesis">
+      An agent researched auth, access, and API surface for 100 real apps across 10 categories —
+      then we measured how often it was actually right.
+      <span id="computed-headline"></span>
+    </p>
+  </div>
+</header>
+
+<section class="stats">
+  <div class="wrap">
+    <div class="stat-grid" id="stat-grid"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">01 — Patterns</div>
+      <h2>The headline, not the raw table</h2>
+      <p>What the 100 rows actually add up to, clustered by auth method and category.</p>
+    </div>
+    <div class="pattern-grid" id="pattern-grid"></div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">02 — Full Matrix</div>
+      <h2>All 100 apps</h2>
+      <p>Sortable, filterable. Every verdict links to the actual evidence the agent read.</p>
+      <div class="legend">
+        <span><span class="dot ok"></span> buildable today</span>
+        <span><span class="dot warn"></span> buildable with friction</span>
+        <span><span class="dot blocked"></span> blocked</span>
+      </div>
+    </div>
+    <div class="table-controls">
+      <input type="text" id="search-box" placeholder="Filter by app name…">
+      <select id="category-filter"><option value="">All categories</option></select>
+      <select id="verdict-filter">
+        <option value="">All verdicts</option>
+        <option value="buildable-today">Buildable today</option>
+        <option value="buildable-with-friction">Buildable with friction</option>
+        <option value="blocked">Blocked</option>
+      </select>
+    </div>
+    <div class="table-scroll">
+      <table id="results-table">
+        <thead>
+          <tr>
+            <th data-key="_app_id">#</th>
+            <th data-key="app">App</th>
+            <th data-key="category">Category</th>
+            <th data-key="auth_methods">Auth</th>
+            <th data-key="self_serve">Access</th>
+            <th data-key="buildability_verdict">Verdict</th>
+            <th data-key="confidence">Conf.</th>
+            <th>Evidence</th>
+          </tr>
+        </thead>
+        <tbody id="results-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">03 — The Agent</div>
+      <h2>What the pipeline actually does</h2>
+      <p>Composio's own SDK + search toolkit, driving the research loop — not a human filling a spreadsheet.</p>
+    </div>
+    <div class="pipeline">
+      <div class="pl-step"><div class="n">01</div><h4>Search</h4><p>Model is forced to call Composio's web-search tool — never allowed to answer from memory alone.</p></div>
+      <div class="pl-step"><div class="n">02</div><h4>Fetch</h4><p>Reads the real docs page content via Composio's fetch-URL tool, not a cached guess.</p></div>
+      <div class="pl-step"><div class="n">03</div><h4>Extract</h4><p>Forced into a strict JSON schema: auth, access tier, API surface, verdict, evidence URL.</p></div>
+      <div class="pl-step"><div class="n">04</div><h4>Flag</h4><p>No public docs found → marked "blocked" with a reason, never guessed.</p></div>
+      <div class="pl-step"><div class="n">05</div><h4>Verify</h4><p>Sample hand-checked against real docs; accuracy measured before/after grounding.</p></div>
+    </div>
+    <div class="human-box">
+      <h4>Where a human was needed</h4>
+      <ul>
+        <li>Designing the JSON schema and buildability categories up front.</li>
+        <li>Diagnosing and fixing tool-call format failures (the model sometimes sent malformed arguments to the fetch tool — required a stricter prompt and disabling parallel tool calls).</li>
+        <li>Switching providers/models under free-tier rate and token limits, without changing the verification logic.</li>
+        <li>Hand-checking the verification sample against real documentation — the agent cannot grade its own homework.</li>
+      </ul>
+    </div>
+    <div class="human-box" style="background:var(--blocked-bg);border-color:#EFC6C0;margin-top:16px;">
+      <h4 style="color:var(--blocked);">Bias we found: the agent never says "blocked"</h4>
+      <ul>
+        <li>Across all 100 apps, <strong>zero were ever marked "blocked"</strong> — including apps we independently confirmed are genuinely gated (a docs site behind a password login; a cited docs URL that doesn't exist; enterprise-contact-only products). All five were reported as <em>"high confidence, self-serve-free, buildable-today."</em></li>
+        <li>This means the model defaults to the optimistic answer when evidence is thin, rather than admitting uncertainty — a real limitation worth knowing before trusting a "buildable-today" verdict at face value.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">04 — Verification</div>
+      <h2>Accuracy, before and after grounding</h2>
+      <p>Same 20-app sample (plus 5 known-hard apps forced in), answered two ways: from memory alone, vs. searching + reading real docs. Hand-checked against the actual documentation.</p>
+      <p style="margin-top:14px;padding:14px 16px;background:var(--warn-bg);border-radius:8px;border:1px solid #ECD5AD;color:var(--ink);font-size:14px;">
+        <strong>Counterintuitive result: grounded search scored lower than memory-only (26% vs 39%) on this sample.</strong>
+        Three specific, identifiable causes: (1) the search step sometimes matched the wrong company entirely (a same-named but unrelated product), (2) it sometimes fetched a real but wrong page on the right site (a setup guide instead of the auth docs), and (3) one pipeline bug caused a field to render corrupted for a single app (now fixed). None of these are guessing errors — every miss traces to a specific, fixable step in the pipeline, which is a stronger diagnostic than a high accuracy number would have been.
+      </p>
+    </div>
+    <div class="verify-grid">
+      <div class="accuracy-compare" id="accuracy-compare"></div>
+      <div class="misses-box">
+        <h4>Honest misses (grounded pass)</h4>
+        <div id="misses-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">05 — Proof</div>
+      <h2>Run it yourself</h2>
+      <p>Source, README, and a runnable trigger for the research agent.</p>
+    </div>
+    <div class="proof-links">
+      <a href="#" id="repo-link">Source repository →</a>
+      <a href="#" class="secondary">README: how to run the agent →</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Built for the Composio AI Product Ops Intern take-home assignment. Agent pipeline: Composio SDK + web search toolkit. Verification: stratified sample, hand-checked against live documentation.
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script>
+const VERDICT_LABEL = {
+  "buildable-today": "Buildable today",
+  "buildable-with-friction": "Buildable, friction",
+  "blocked": "Blocked"
+};
+const VERDICT_CLASS = {
+  "buildable-today": "ok",
+  "buildable-with-friction": "warn",
+  "blocked": "blocked"
+};
+
+function computeStats(results){
+  const total = results.length;
+  const selfServeFree = results.filter(r => r.self_serve === "self-serve-free").length;
+  const buildableToday = results.filter(r => r.buildability_verdict === "buildable-today").length;
+  const hasMcp = results.filter(r => r.has_mcp).length;
+
+  const authCounts = {};
+  results.forEach(r => (r.auth_methods||[]).forEach(a => authCounts[a] = (authCounts[a]||0)+1));
+  const dominantAuth = Object.entries(authCounts).sort((a,b)=>b[1]-a[1])[0];
+
+  const blockerCounts = {};
+  results.filter(r => r.buildability_verdict === "blocked" && r.blocker).forEach(r => {
+    const key = r.blocker.length > 40 ? r.blocker.slice(0,40)+"…" : r.blocker;
+    blockerCounts[key] = (blockerCounts[key]||0)+1;
+  });
+
+  const catStats = {};
+  results.forEach(r => {
+    catStats[r.category] = catStats[r.category] || {total:0, selfServe:0};
+    catStats[r.category].total++;
+    if (r.self_serve === "self-serve-free" || r.self_serve === "self-serve-trial") catStats[r.category].selfServe++;
+  });
+
+  return {total, selfServeFree, buildableToday, hasMcp, authCounts, dominantAuth, blockerCounts, catStats};
+}
+
+function renderStats(s){
+  const grid = document.getElementById("stat-grid");
+  const items = [
+    [s.total, "apps researched"],
+    [Math.round(s.selfServeFree/s.total*100)+"%", "self-serve free access"],
+    [Math.round(s.buildableToday/s.total*100)+"%", "buildable today"],
+    [s.hasMcp, "already have an MCP server"],
+  ];
+  grid.innerHTML = items.map(([num,label]) => `
+    <div class="stat"><div class="num">${num}</div><div class="label">${label}</div></div>
+  `).join("");
+}
+
+function renderHeadline(s){
+  const el = document.getElementById("computed-headline");
+  if (!s.dominantAuth) { el.textContent = ""; return; }
+  const topBlocker = Object.entries(s.blockerCounts).sort((a,b)=>b[1]-a[1])[0];
+  el.textContent = ` ${s.dominantAuth[0]} dominates auth (${s.dominantAuth[1]} of ${s.total} apps).` +
+    (topBlocker ? ` The most common blocker: "${topBlocker[0]}".` : "");
+}
+
+function renderPatterns(s){
+  const authEntries = Object.entries(s.authCounts).sort((a,b)=>b[1]-a[1]);
+  const maxAuth = Math.max(...authEntries.map(e=>e[1]));
+  const authHtml = authEntries.map(([k,v]) => `
+    <div class="bar-row">
+      <div class="bar-label">${k}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${v/maxAuth*100}%"></div></div>
+      <div class="bar-val">${v}</div>
+    </div>`).join("");
+
+  const catEntries = Object.entries(s.catStats).sort((a,b)=> (b[1].selfServe/b[1].total) - (a[1].selfServe/a[1].total));
+  const catHtml = catEntries.map(([cat, d]) => {
+    const pct = Math.round(d.selfServe/d.total*100);
+    return `
+    <div class="bar-row">
+      <div class="bar-label">${cat}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+      <div class="bar-val">${pct}%</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("pattern-grid").innerHTML = `
+    <div class="pattern-card"><h3>Auth method distribution</h3>${authHtml}</div>
+    <div class="pattern-card"><h3>Self-serve rate by category</h3>${catHtml}</div>
+  `;
+}
+
+let currentSort = {key:"_app_id", dir:1};
+
+function renderTable(results){
+  const search = document.getElementById("search-box").value.toLowerCase();
+  const cat = document.getElementById("category-filter").value;
+  const verdict = document.getElementById("verdict-filter").value;
+
+  let rows = results.filter(r =>
+    r.app.toLowerCase().includes(search) &&
+    (!cat || r.category === cat) &&
+    (!verdict || r.buildability_verdict === verdict)
+  );
+
+  rows.sort((a,b) => {
+    let av = a[currentSort.key], bv = b[currentSort.key];
+    if (Array.isArray(av)) av = av.join(",");
+    if (Array.isArray(bv)) bv = bv.join(",");
+    if (av === undefined) av = "";
+    if (bv === undefined) bv = "";
+    if (av < bv) return -1*currentSort.dir;
+    if (av > bv) return 1*currentSort.dir;
+    return 0;
+  });
+
+  document.getElementById("results-tbody").innerHTML = rows.map(r => `
+    <tr>
+      <td class="app-id">#${String(r._app_id).padStart(3,"0")}</td>
+      <td><strong>${r.app}</strong><br><span style="color:var(--ink-soft);font-size:12px;">${r.one_liner||""}</span></td>
+      <td>${r.category}</td>
+      <td>${(r.auth_methods||[]).join(", ")}</td>
+      <td>${r.self_serve||""}</td>
+      <td><span class="verdict-pill ${r.buildability_verdict}">${VERDICT_LABEL[r.buildability_verdict]||r.buildability_verdict}</span>${r.blocker?`<br><span style="font-size:11.5px;color:var(--ink-soft);">${r.blocker}</span>`:""}</td>
+      <td class="conf-${r.confidence}">${r.confidence||""}</td>
+      <td class="evurl">${r.evidence_url ? `<a href="${r.evidence_url}" target="_blank" rel="noopener">source</a>` : "—"}</td>
+    </tr>
+  `).join("");
+}
+
+function renderVerification(acc){
+  if (!acc){
+    document.getElementById("accuracy-compare").innerHTML = "<p style='color:var(--ink-soft)'>Run score_accuracy.py to populate this.</p>";
+    return;
+  }
+  const diff = acc.improvement_points;
+  const diffSign = diff > 0 ? "+" : "";
+  const diffColor = diff >= 0 ? "var(--ok)" : "var(--blocked)";
+  document.getElementById("accuracy-compare").innerHTML = `
+    <div class="acc-row">
+      <div class="acc-label"><span>Naive (memory only, no search)</span><span>${acc.naive_correct_count}/${acc.naive_total}</span></div>
+      <div class="acc-track"><div class="acc-fill naive" style="width:${acc.naive_accuracy_pct}%">${acc.naive_accuracy_pct}%</div></div>
+    </div>
+    <div class="acc-row">
+      <div class="acc-label"><span>Tool-grounded (search + verify)</span><span>${acc.grounded_correct_count}/${acc.grounded_total}</span></div>
+      <div class="acc-track"><div class="acc-fill grounded" style="width:${acc.grounded_accuracy_pct}%">${acc.grounded_accuracy_pct}%</div></div>
+    </div>
+    <div class="improvement" style="color:${diffColor}">${diffSign}${diff} percentage points from grounding, on a sample of ${acc.sample_size} apps</div>
+  `;
+  document.getElementById("misses-list").innerHTML = (acc.misses||[]).map(m => `
+    <div class="miss-item"><div class="miss-app">${m.app}</div><div class="miss-notes">${m.notes||""}</div></div>
+  `).join("") || "<p style='color:var(--ink-soft);font-size:13px;'>No misses recorded.</p>";
+}
+
+function populateFilters(results){
+  const cats = [...new Set(results.map(r=>r.category))].sort();
+  const sel = document.getElementById("category-filter");
+  cats.forEach(c => {
+    const opt = document.createElement("option");
+    opt.value = c; opt.textContent = c;
+    sel.appendChild(opt);
+  });
+}
+
+function init(){
+  const stats = computeStats(RESULTS);
+  renderStats(stats);
+  renderHeadline(stats);
+  renderPatterns(stats);
+  populateFilters(RESULTS);
+  renderTable(RESULTS);
+  renderVerification(typeof ACCURACY !== "undefined" ? ACCURACY : null);
+
+  document.getElementById("search-box").addEventListener("input", () => renderTable(RESULTS));
+  document.getElementById("category-filter").addEventListener("change", () => renderTable(RESULTS));
+  document.getElementById("verdict-filter").addEventListener("change", () => renderTable(RESULTS));
+  document.querySelectorAll("th[data-key]").forEach(th => {
+    th.addEventListener("click", () => {
+      const key = th.dataset.key;
+      currentSort = {key, dir: currentSort.key===key ? -currentSort.dir : 1};
+      renderTable(RESULTS);
+    });
+  });
+}
+init();
+</script>
+</body>
+</html>

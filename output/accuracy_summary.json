@@ -1,0 +1,68 @@
+{
+  "sample_size": 20,
+  "naive_accuracy_pct": 39,
+  "grounded_accuracy_pct": 26,
+  "improvement_points": -13,
+  "naive_correct_count": 7,
+  "naive_total": 18,
+  "grounded_correct_count": 5,
+  "grounded_total": 19,
+  "misses": [
+    {
+      "app": "Fathom",
+      "notes": "WRONG COMPANY: docs.fathom.one is a data/document-publication integration platform (GraphQL API, datasets, signerEmail) -- not the meeting-notes AI app 'Fathom' (fathom.video) in our list. Real page requires contacting Fathom for Client ID/Secret -- not self-serve as both answers claimed."
+    },
+    {
+      "app": "Neo4j",
+      "notes": "Evidence page only shows database-driver connections (Bolt protocol + Cypher) via Basic auth -- no OAuth2 anywhere on this page. Grounded auth is simply wrong here. Also not a typical REST/GraphQL tool surface, more integration effort than usual."
+    },
+    {
+      "app": "Plain",
+      "notes": "WEAK EVIDENCE: cited URL is Plain's marketing homepage, not documentation -- contains zero auth details. Real docs (plain.com/docs/graphql) show Bearer-token API key auth, but that page was never cited."
+    },
+    {
+      "app": "Salesforce Commerce Cloud",
+      "notes": "Docs repeatedly say 'existing customers only' / requires an active B2C Commerce license and Account Manager access. Grounded auth misses the Basic-auth client credential step; grounded verdict too optimistic given the licensing gate."
+    },
+    {
+      "app": "Waterfall.io",
+      "notes": "LIKELY HALLUCINATED/DEAD URL: docs.waterfall.io/v1/introduction never appeared in web search results across multiple query attempts. Real Waterfall.io API docs (per third-party sources) use x-waterfall-api-key auth at api.waterfall.io -- a completely different domain than what was cited."
+    },
+    {
+      "app": "WhatsApp Business",
+      "notes": "Docs describe a free Meta developer account + free test WABA + free test messages. Nothing in the cited docs supports 'paid-plan-gated' -- that appears to be a grounded-pipeline hallucination."
+    },
+    {
+      "app": "Pipedrive",
+      "notes": "Docs explicitly offer a free developer account and a risk-free sandbox environment for testing -- neither 'trial' nor 'paid-plan-gated' matches; grounded's miss is larger."
+    },
+    {
+      "app": "higgsfield",
+      "notes": "WRONG SECTION CITED: '11.4-development-setup' is about contributing to / testing the SDK repo locally, not API authentication. The real auth info lives on a completely different page (2.2-authentication) that was never cited."
+    },
+    {
+      "app": "Brex",
+      "notes": "CORRUPTED FIELD: grounded_auth literally reads 'O, A, u, t, h, 2' -- a string got iterated character-by-character somewhere in the pipeline, not a real answer. Self_serve/verdict happen to land close to correct by coincidence."
+    },
+    {
+      "app": "Sentry",
+      "notes": "Sentry has a genuine free tier (not just trial); grounded auth also omits tokens, which are the primary/documented method, not OAuth2."
+    },
+    {
+      "app": "Front",
+      "notes": "Docs explicitly say 'free developer environment' -- both answers said trial instead of free."
+    },
+    {
+      "app": "fanbasis",
+      "notes": "The cited docs URL is literally a LOGIN PAGE requiring a password -- confirmed by direct fetch ('Sign in to access API Docs'). Stronger gating than either answer claimed."
+    },
+    {
+      "app": "Ahrefs",
+      "notes": "Full API access requires an Enterprise-tier paid plan ($1,499/mo+); only capped free test queries exist otherwise. Grounded wrongly adds OAuth2 (not documented anywhere) and understates the paid gate."
+    },
+    {
+      "app": "Smartsheet",
+      "notes": "Grounded auth misses the personal-access-token method, which is actually the simpler/primary path for direct API use; self_serve overstates as fully free (Smartsheet is a paid product with a trial)."
+    }
+  ]
+}
